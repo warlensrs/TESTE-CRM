@@ -1656,29 +1656,15 @@
         </div>
 
         <div class="form-group">
-          <label for="lead-email" class="form-label">Seu e-mail (opcional)</label>
-          <input type="email" id="lead-email" name="email" class="form-input" placeholder="seuemail@empresa.com" autocomplete="email">
-        </div>
-        <div class="form-group">
-          <label for="lead-phone" class="form-label">Seu WhatsApp com DDD *</label>
-          <input type="tel" id="lead-phone" name="phone" class="form-input" placeholder="(27) 99999-9999" autocomplete="tel" inputmode="numeric" required>
-          <div id="err-phone" class="form-error">Digite um WhatsApp válido com DDD (10 ou 11 números).</div>
-        </div>
-
-        <div class="form-group">
-          <label for="lead-company" class="form-label">Nome e ramo da sua empresa *</label>
-          <input type="text" id="lead-company" name="company" class="form-input" placeholder="Ex.: Clínica Odonto Prime (Odontologia)" required>
-          <div id="err-company" class="form-error">Informe o nome ou ramo da sua empresa.</div>
+          <label for="lead-email" class="form-label">Seu melhor e-mail *</label>
+          <input type="email" id="lead-email" name="email" class="form-input" placeholder="seuemail@empresa.com" autocomplete="email" required>
+          <div id="err-email" class="form-error">Digite um e-mail válido para continuar.</div>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.15rem;">
-          <label for="lead-scenario" class="form-label">Qual é o seu momento hoje? *</label>
-          <select id="lead-scenario" name="scenario" class="form-select" required>
-            <option value="Ainda não anuncio e vivo de indicação">Ainda não anuncio e vivo de indicação</option>
-            <option value="Já anuncio, mas só chega curioso perguntando preço">Já anuncio, mas só chega curioso perguntando preço</option>
-            <option value="Recebo mensagens no WhatsApp, mas poucas viram venda">Recebo mensagens no WhatsApp, mas poucas viram venda</option>
-            <option value="Preciso organizar atendimento, CRM e follow-up">Preciso organizar atendimento, CRM e follow-up</option>
-          </select>
+          <label for="lead-phone" class="form-label">Seu WhatsApp com DDD *</label>
+          <input type="tel" id="lead-phone" name="phone" class="form-input" placeholder="(27) 99999-9999" autocomplete="tel" inputmode="numeric" required>
+          <div id="err-phone" class="form-error">Digite um WhatsApp válido com DDD (10 ou 11 números).</div>
         </div>
 
         <button type="submit" id="lead-submit-btn" class="btn-cta" style="width: 100%;">
@@ -2033,12 +2019,11 @@
       var leadForm = document.getElementById('lead-qualify-form');
       var leadSubmitBtn = document.getElementById('lead-submit-btn');
       var leadNameInput = document.getElementById('lead-name');
+      var leadEmailInput = document.getElementById('lead-email');
       var leadPhoneInput = document.getElementById('lead-phone');
-      var leadCompanyInput = document.getElementById('lead-company');
-      var leadScenarioSelect = document.getElementById('lead-scenario');
       var errName = document.getElementById('err-name');
+      var errEmail = document.getElementById('err-email');
       var errPhone = document.getElementById('err-phone');
-      var errCompany = document.getElementById('err-company');
       var currentCtaLocation = 'unknown';
       var isSubmitting = false;
 
@@ -2053,15 +2038,12 @@
       // Garante que o botao volta ao normal se o usuario voltar do WhatsApp (bfcache no iOS/Android)
       window.addEventListener('pageshow', resetSubmitState);
 
-      function openLeadModal(location, presetScenario) {
+      function openLeadModal(location) {
         currentCtaLocation = location || 'unknown';
         resetSubmitState();
-        if (presetScenario && leadScenarioSelect) {
-          leadScenarioSelect.value = presetScenario;
-        }
         if (errName) errName.classList.remove('show');
+        if (errEmail) errEmail.classList.remove('show');
         if (errPhone) errPhone.classList.remove('show');
-        if (errCompany) errCompany.classList.remove('show');
         if (leadModal) {
           leadModal.classList.add('open');
           document.body.style.overflow = 'hidden';
@@ -2081,10 +2063,7 @@
 
       document.querySelectorAll('.js-open-lead-modal').forEach(function(btn) {
         btn.addEventListener('click', function() {
-          openLeadModal(
-            btn.getAttribute('data-cta-location') || 'cta',
-            btn.getAttribute('data-preset-scenario') || ''
-          );
+          openLeadModal(btn.getAttribute('data-cta-location') || 'cta');
         });
       });
 
@@ -2106,12 +2085,9 @@
           e.preventDefault();
           if (isSubmitting) return;
 
-          var leadEmailInput = document.getElementById('lead-email');
-          var rawEmail = (leadEmailInput ? leadEmailInput.value : '').trim();
-          var rawName = (leadNameInput.value || '').trim();
-          var rawPhone = (leadPhoneInput.value || '').trim();
-          var company = (leadCompanyInput.value || '').trim();
-          var scenario = (leadScenarioSelect.value || '').trim();
+          var rawName = (leadNameInput ? leadNameInput.value : '').trim();
+          var rawEmail = (leadEmailInput ? leadEmailInput.value : '').trim().toLowerCase();
+          var rawPhone = (leadPhoneInput ? leadPhoneInput.value : '').trim();
 
           var phoneE164 = normalizePhoneBR(rawPhone, true);    // +5527999998888 (Google Ads)
           var phoneDigits = normalizePhoneBR(rawPhone, false); // 5527999998888  (Meta Pixel & CAPI)
@@ -2119,24 +2095,25 @@
 
           var isValid = true;
           if (rawName.length < 2 || !nameParts.first_name) {
-            errName.classList.add('show');
+            if (errName) errName.classList.add('show');
             isValid = false;
           } else {
-            errName.classList.remove('show');
+            if (errName) errName.classList.remove('show');
+          }
+
+          var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!rawEmail || !emailRegex.test(rawEmail)) {
+            if (errEmail) errEmail.classList.add('show');
+            isValid = false;
+          } else {
+            if (errEmail) errEmail.classList.remove('show');
           }
 
           if (!phoneE164) {
-            errPhone.classList.add('show');
+            if (errPhone) errPhone.classList.add('show');
             isValid = false;
           } else {
-            errPhone.classList.remove('show');
-          }
-
-          if (company.length < 2) {
-            errCompany.classList.add('show');
-            isValid = false;
-          } else {
-            errCompany.classList.remove('show');
+            if (errPhone) errPhone.classList.remove('show');
           }
 
           if (!isValid) return;
@@ -2155,6 +2132,8 @@
 
           // Monta user_data limpo para DataLayer (omite last_name se vier vazio)
           var dlUserData = {
+            email: rawEmail,
+            email_address: rawEmail,
             phone_number: phoneE164,
             phone_digits: phoneDigits,
             first_name: nameParts.first_name,
@@ -2172,8 +2151,6 @@
             event_time: eventTime,
             form_name: 'contato_whatsapp',
             cta_location: currentCtaLocation,
-            lead_company: company,
-            lead_scenario: scenario,
             value: 1.00,
             currency: 'BRL',
             user_data: dlUserData,
@@ -2192,6 +2169,7 @@
             if (nameParts.last_name) googleAddress.last_name = nameParts.last_name;
 
             window.gtag('set', 'user_data', {
+              email: rawEmail,
               phone_number: phoneE164,
               address: googleAddress
             });
@@ -2204,9 +2182,10 @@
             });
           }
 
-          // 4) Meta Pixel Browser: Advanced Matching (fn, ln, ph, country, external_id) + Lead único com eventID
+          // 4) Meta Pixel Browser: Advanced Matching (em, fn, ln, ph, country, external_id) + Lead único com eventID
           if (CONFIG.META_PIXEL_ID && typeof window.fbq === 'function') {
             var amData = {
+              em: rawEmail,
               ph: phoneDigits,
               fn: nameParts.first_name,
               country: 'br',
@@ -2219,7 +2198,6 @@
             window.fbq('track', 'Lead', {
               content_name: 'Contato WhatsApp',
               content_category: currentCtaLocation,
-              status: scenario,
               value: 1.00,
               currency: 'BRL'
             }, { eventID: eventId });
@@ -2228,8 +2206,8 @@
           // 5) Monta mensagem personalizada para o WhatsApp (5527997394049)
           var msg = 'Olá Warlen! Vim pelo seu site e quero analisar como atrair mais clientes para minha empresa.\n\n'
             + '• Nome: ' + rawName + '\n'
-            + '• Empresa / Ramo: ' + company + '\n'
-            + '• Momento atual: ' + scenario;
+            + '• E-mail: ' + rawEmail + '\n'
+            + '• WhatsApp: ' + rawPhone;
           var waUrl = 'https://wa.me/' + CONFIG.WHATSAPP_PHONE + '?text=' + encodeURIComponent(msg);
 
           // 6) Disparo direto e simultâneo para o Webhook do n8n (Meta CAPI Lead) com keepalive
